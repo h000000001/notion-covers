@@ -2,8 +2,10 @@ import json, sys, os
 from urllib.parse import urlparse
 from PIL import Image, ImageDraw, ImageFont
 
-SERIF_B = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc"
-SERIF_R = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc"
+# 2026-12-05: font switched to Swei Spring CJK TC Bold (獅尾四季春 Bold, SIL OFL) to match the reading-note covers
+_HERE = os.path.dirname(os.path.abspath(__file__))
+SERIF_B = os.path.join(_HERE, "fonts", "SweiSpringCJKtc-Bold.ttf")
+SERIF_R = SERIF_B
 if not os.path.exists(SERIF_R):
     SERIF_R = SERIF_B
 TC = 1  # TC face index inside the .ttc (SC=0? we look it up below)

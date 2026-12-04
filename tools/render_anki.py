@@ -3,6 +3,8 @@ import asyncio, html, os, sys
 from playwright.async_api import async_playwright
 
 OUT = sys.argv[1]
+# 2026-12-05: Swei Spring CJK TC Bold (獅尾四季春 Bold), same as the website covers
+FONT = "file://" + os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "SweiSpringCJKtc-Bold.ttf")
 os.makedirs(OUT, exist_ok=True)
 
 # page id, two big chars, line 1 (cream), line 2 (accent), tag, side text, background
@@ -23,7 +25,8 @@ COVERS = [
 
 TEMPLATE = """<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><style>
 body{{margin:0}}
-.f{{font-family:'Noto Serif CJK TC','Noto Serif TC',serif}}
+.f{{font-family:'Swei Spring CJK TC','Noto Serif CJK TC','Noto Serif TC',serif}}
+@font-face{{font-family:'Swei Spring CJK TC';src:url('{font}');font-weight:100 900}}
 </style></head><body>
 <div class="f" style="width:1600px;height:900px;box-sizing:border-box;position:relative;overflow:hidden;background:{bg};color:#F5EFC9;display:flex;align-items:center;gap:65px;padding:0 100px 0 130px">
 <div style="display:flex;flex-direction:column;flex-shrink:0;font-size:165px;line-height:1.02;font-weight:700;color:#E9B949"><div>{c1}</div><div>{c2}</div></div>
@@ -44,7 +47,11 @@ async def main():
         pg = await b.new_page(viewport={"width": 1600, "height": 900})
         for pid, big, l1, l2, tag, side, bg in COVERS:
             e = html.escape
-            await pg.set_content(TEMPLATE.format(bg=bg, c1=e(big[0]), c2=e(big[1]), l1=e(l1), l2=e(l2), tag=e(tag), side=e(side)))
+            tmp = os.path.join(OUT, "_tmp.html")
+            with open(tmp, "w", encoding="utf-8") as fh:
+                fh.write(TEMPLATE.format(font=FONT, bg=bg, c1=e(big[0]), c2=e(big[1]), l1=e(l1), l2=e(l2), tag=e(tag), side=e(side)))
+            await pg.goto("file://" + os.path.abspath(tmp))
+            await pg.evaluate("document.fonts.ready")
             # shrink the two title lines if they overflow the frame
             await pg.evaluate("""() => {
               const box = document.querySelector('.f');
@@ -54,6 +61,7 @@ async def main():
                 col.children[0].style.fontSize = s + 'px'; col.children[1].style.fontSize = s + 'px'; }
             }""")
             await pg.screenshot(path=os.path.join(OUT, pid + ".png"))
+        os.remove(os.path.join(OUT, "_tmp.html"))
         await b.close()
 
 asyncio.run(main())
